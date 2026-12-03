@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "discord": "^0.8.2",
+    "discord.js": "^14.27.0",
+    "openai": "^6.49.0"
+  }
+}

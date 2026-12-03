@@ -1,0 +1,51 @@
+const { token, personas, endpoint, endpointfallback, model, fastmodel } = require("./config.json");
+const fsp = require('node:fs/promises');
+const { styleText } = require('node:util');
+const { OpenAI } = require('openai');
+
+async function clearMemory(prompt, userid) {
+    status("filesystem", "Clearing memory file for " + userid + " and setting prompt to " + prompt + ".");
+    await fsp.rm("./memfiles/" + userid + ".json", { force: true });
+    await fsp.writeFile("./memfiles/" + userid + ".json", "[{ \"role\": \"system\", \"content\": \"" + personas[prompt] + "\"}]");  
+    status("filesystem", "Memory file written: " + styleText(["green"], "\"role\": \"system\", \"content\": \"" + personas[prompt] + "\"}]"));
+}
+async function addMemory(message, role, userid) {
+    status("filesystem", "Adding message to memory file for " + userid + ": " + message);
+    let messages = JSON.parse(await fsp.readFile("./memfiles/" + userid + ".json"));
+    messages.push({ "role": role, "content": message });
+    await fsp.writeFile("./memfiles/" + userid + ".json", JSON.stringify(messages));
+    status("filesystem", "Memory file written: " + styleText(["green"], JSON.stringify(messages)));
+}
+function status(type, message) {
+    console.log("[" + type.toUpperCase() + "] " + message);
+}
+
+async function callAPI(openai, userid, model, message) {
+    let airesponse;
+    let messages = [];
+    try {
+        messages = JSON.parse(await fsp.readFile('./memfiles/' + userid + ".json", 'utf8'));
+    } catch (err) {
+        await clearMemory("Lilly", userid);
+        messages = JSON.parse(await fsp.readFile('./memfiles/' + userid + ".json", 'utf8'));
+    }
+    status("filesystem", "Read " + styleText(["green"], JSON.stringify(messages)) + " from memory file.");
+    messages.push({"role": "user", "content": message});
+    status("ai", "Called AI: " + message);
+    try {
+        airesponse = await openai.chat.completions.create({
+            model: model,
+            messages: messages
+        });
+    } catch(err) {
+        return "The AI server did not respond in time. This is likely because of a prompt or memory file that is too large, but could also be due to an AI server outage. Use /clearmemory and try again. \n\n\n" + err.code;
+    }
+    let plaintextresponse = airesponse.choices[0].message.content;
+    messages.push({"role": "assistant", "content": plaintextresponse});
+    await fsp.writeFile("./memfiles/" + userid + ".json", JSON.stringify(messages));
+    status("filesystem", "Wrote " + styleText(["green"], JSON.stringify(messages)) + " to memory file.");
+    status("ai", "Successful response: " + plaintextresponse);
+    return plaintextresponse;
+}
+
+module.exports = { clearMemory, addMemory, status, callAPI };

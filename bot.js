@@ -1,0 +1,115 @@
+const { Client, Events, GatewayIntentBits, Collection, SlashCommandBuilder, REST } = require('discord.js');
+const { OpenAI } = require('openai');
+const { clearMemory, status, callAPI } = require('./common.js');
+const fsp = require('node:fs/promises');
+const fs = require('node:fs');
+const path = require('node:path');
+const { styleText } = require('node:util');
+
+const funnies = ["Go get a coffee.", "Go touch grass.", "This'll be a hot minute.", "Loading...", "Blazingly fast!!1!", "102% CPU usage", "This server is really old okay", "If you complain about how slow this is, you're slow", "Hey.. Want some estrogen?", "Insert funny here"];
+
+status("startup", "Modules loaded successfully!");
+status("startup", "Loading config...");
+const { token, personas, endpoint, endpointfallback, model, fastmodel, clientId } = require("./config.json");
+const openai = new OpenAI({apiKey: "XD", baseURL: "http://" + endpoint});
+const openaifallback = new OpenAI({apiKey: "XD", baseURL: "http://" + endpointfallback});
+status("startup", "Config loaded successfully! Connecting to discord...");
+
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
+
+let loggedin = false;
+
+client.once(Events.ClientReady, (readyClient) => {
+	status("startup", "Successfully logged in as " + readyClient.user.tag);
+    loggedin = true;
+});
+
+client.login(token);
+
+// THIS IS AN EXAMPLE CODEBLOCK FROM discordjs.guide! I DID NOT WRITE THIS CODE!
+
+client.commands = new Collection();
+
+const foldersPath = path.join(__dirname, 'commands');
+const commandFolders = fs.readdirSync(foldersPath);
+
+for (const folder of commandFolders) {
+	const commandsPath = path.join(foldersPath, folder);
+	const commandFiles = fs.readdirSync(commandsPath).filter((file) => file.endsWith('.js'));
+	for (const file of commandFiles) {
+		const filePath = path.join(commandsPath, file);
+		const command = require(filePath);
+		// Set a new item in the Collection with the key as the command name and the value as the exported module
+		if ('data' in command && 'execute' in command) {
+			client.commands.set(command.data.name, command);
+		} else {
+			console.log(`[WARNING] The command at ${filePath} is missing a required "data" or "execute" property.`);
+		}
+	}
+}
+
+client.on(Events.InteractionCreate, async (interaction) => {
+	if (!interaction.isChatInputCommand()) return;
+	const command = interaction.client.commands.get(interaction.commandName);
+
+	if (!command) {
+		console.error(`No command matching ${interaction.commandName} was found.`);
+		return;
+	}
+
+	try {
+		await command.execute(interaction);
+	} catch (error) {
+		console.error(error);
+		if (interaction.replied || interaction.deferred) {
+			await interaction.followUp({
+				content: 'There was an error while executing this command!',
+			});
+		} else {
+			await interaction.reply({
+				content: 'There was an error while executing this command!',
+			});
+		}
+	}
+});
+
+// End example block
+
+setTimeout(() => {
+    if (loggedin) {
+        status("startup", "Startup sequence successfully completed!");
+    } else {
+        status("startup", "Discord API failed to respond in time. Check token and internet connection.");
+        process.exit(1);
+    }
+}, 2500);
+
+client.on('messageCreate', async (message) => { // actual loop
+    if(message.mentions.has(client.user.id)) {
+        let waitmessage;
+        let waitresponsecache = waitresponse();
+        try {
+            waitmessage = await message.reply({content: "Response loading...\n-# " + waitresponsecache, allowedMentions: { repliedUser: false }});
+        } catch (err) {
+            return;
+        }
+        airesponsecache = await callAPI(openai, message.author.id, model, promptfilter(message.content, message.author));
+        let aimessage = await message.reply(airesponsecache);
+        await waitmessage.delete();
+    }
+});
+
+function promptfilter(prompt, user) {
+    let finale = prompt;
+    if (finale.replaceAll("<@" + clientId + ">", "") == "" || finale.replaceAll("<@" + clientId + ">", "") == " ") {
+        finale = "[EMPTY MESSAGE]"
+    }
+    finale = "User " + user.displayName + ": " + finale;
+    finale = finale.replaceAll("<@" + clientId + ">", "(Mentioned you)");
+    return finale;
+}
+
+function waitresponse() {
+    let randomNumber = Math.floor(Math.random() * 11); //*should* be 0-10??
+    return funnies[randomNumber];
+}
