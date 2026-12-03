@@ -38,10 +38,8 @@ async function callAPI(openai, openaifallback, userid, model, message) {
             messages: messages
         });
     } catch(err) {
-        let retrymsg;
         if (endpointfallback != "") {
             status("ai", "AI server failed to respond. Attempting to call fallback endpoint...");
-            retrymsg = "Retrying with backup AI server.";
             try {
                 airesponse = await openaifallback.chat.completions.create({
                     model: model,
@@ -49,13 +47,11 @@ async function callAPI(openai, openaifallback, userid, model, message) {
                 });
             } catch (err) {
                 status("ai", "Fallback AI server failed to respond.");
-                retrymsg = "Use /clearmemory and try again.";
+                return "The AI server did not respond in time.\nThis is likely because of a prompt or memory file that is too large, but could also be due to an AI server outage.\nUse /clearmemory and try again.\n\n\n" + err.code;
             }
         } else {
             status("ai", "AI server failed to respond. No fallback endpoint set.");
-            retrymsg = "Use /clearmemory and try again.";
         }
-        return "The AI server did not respond in time.\nThis is likely because of a prompt or memory file that is too large, but could also be due to an AI server outage.\n" + retrymsg + "\n\n\n" + err.code;
     }
     let plaintextresponse = airesponse.choices[0].message.content;
     messages.push({"role": "assistant", "content": plaintextresponse});
