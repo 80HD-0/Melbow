@@ -93,7 +93,7 @@ client.on('messageCreate', async (message) => { // actual loop
         } catch (err) {
             return;
         }
-        airesponsecache = await callAPI(openai, message.author.id, model, promptfilter(message.content, message.author));
+        airesponsecache = await callAPI(openai, openaifallback, message.author.id, model, promptfilter(message.content, message.author));
         let aimessage = await message.reply(airesponsecache);
         await waitmessage.delete();
     }
