@@ -10,9 +10,9 @@ const funnies = ["Go get a coffee.", "Go touch grass.", "This'll be a hot minute
 
 status("startup", "Modules loaded successfully!");
 status("startup", "Loading config...");
-const { token, personas, endpoint, endpointfallback, model, fastmodel, clientId } = require("./config.json");
-const openai = new OpenAI({apiKey: "XD", baseURL: "http://" + endpoint});
-const openaifallback = new OpenAI({apiKey: "XD", baseURL: "http://" + endpointfallback});
+const { token, personas, endpoint, endpointfallback, aitoken, aitokenfallback, model, fastmodel, clientId } = require("./config.json");
+const openai = new OpenAI({apiKey: aitoken, baseURL: "http://" + endpoint});
+const openaifallback = new OpenAI({apiKey: aitokenfallback, baseURL: "http://" + endpointfallback});
 status("startup", "Config loaded successfully! Connecting to discord...");
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });

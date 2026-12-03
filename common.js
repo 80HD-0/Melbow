@@ -1,4 +1,4 @@
-const { token, personas, endpoint, endpointfallback, model, fastmodel } = require("./config.json");
+const { token, personas, endpoint, endpointfallback, aitoken, aitokenfallback, model, fastmodel } = require("./config.json");
 const fsp = require('node:fs/promises');
 const { styleText } = require('node:util');
 const { OpenAI } = require('openai');

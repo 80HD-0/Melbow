@@ -1,0 +1,13 @@
+THIS IS AN EXAMPLE CONFIG. YOU WILL NEED TO EDIT THIS AND RENAME IT BEFORE THE BOT FUNCTIONS!
+also delete the above messages
+{
+    "token": "(your discord bot token)",
+    "clientId": "(your bot's userID)",
+    "personas": {"Example1": "Insert your personalities and their names here.", "Example2": "You can have as many as you'd like, seperated by commas"},
+    "endpoint": "(your endpoint, given by your ai proveder or your own server (DO INCLUDE THE /v1/ AT THE END)",
+    "endpointfallback": "(a second endpoint if the first fails, not implemented in this version)",
+    "aitoken": "(your AI provider's token, if required)",
+    "aitokenfallback": "(same thing for the fallback endpoint)"
+    "model": "(your preferred AI model)",
+    "fastmodel": "(a faster model if the first fails or if the user selects it. Not implemented in this version)"
+}
