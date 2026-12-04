@@ -6,11 +6,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { styleText } = require('node:util');
 
-const funnies = ["Go get a coffee.", "Go touch grass.", "This'll be a hot minute.", "Loading...", "Blazingly fast!!1!", "102% CPU usage", "This server is really old okay", "If you complain about how slow this is, you're slow", "Hey.. Want some estrogen?", "Insert funny here"];
 
 status("startup", "Modules loaded successfully!");
 status("startup", "Loading config...");
-const { token, personas, endpoint, endpointfallback, aitoken, aitokenfallback, model, fastmodel, clientId } = require("./config.json");
+const { token, personas, endpoint, endpointfallback, aitoken, aitokenfallback, model, fastmodel, clientId, loadingmsgs } = require("./config.json");
 const openai = new OpenAI({apiKey: aitoken, baseURL: "http://" + endpoint});
 const openaifallback = new OpenAI({apiKey: aitokenfallback, baseURL: "http://" + endpointfallback});
 status("startup", "Config loaded successfully! Connecting to discord...");
@@ -111,5 +110,5 @@ function promptfilter(prompt, user) {
 
 function waitresponse() {
     let randomNumber = Math.floor(Math.random() * 11); //*should* be 0-10??
-    return funnies[randomNumber];
+    return loadingmsgs[randomNumber];
 }
