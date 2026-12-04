@@ -84,6 +84,8 @@ setTimeout(() => {
 }, 2500);
 
 client.on('messageCreate', async (message) => { // actual loop
+	await fsp.mkdir("./memfiles", { recursive: true }); // very dirty fix, less dirty than wrapping the entire script in async
+	await fsp.mkdir("./userconf", { recursive: true });	
     if(message.mentions.has(client.user.id)) {
         let waitmessage;
         let waitresponsecache = waitresponse();
