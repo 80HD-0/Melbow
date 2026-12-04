@@ -87,13 +87,27 @@ client.on('messageCreate', async (message) => { // actual loop
     if(message.mentions.has(client.user.id)) {
         let waitmessage;
         let waitresponsecache = waitresponse();
-        try {
-            waitmessage = await message.reply({content: "Response loading...\n-# " + waitresponsecache, allowedMentions: { repliedUser: false }});
-        } catch (err) {
-            return;
-        }
+		if (userconf.loadingmsgs == false) {
+			try {
+				waitmessage = await message.reply({content: "Response loading...\n-# " + waitresponsecache, allowedMentions: { repliedUser: false }});
+			} catch (err) {
+				return;
+			}
+		}
         airesponsecache = await callAPI(openai, openaifallback, message.author.id, model, promptfilter(message.content, message.author));
-        let aimessage = await message.reply(airesponsecache);
+		let userconf;
+		userconf = JSON.parse(await fsp.readFile('./userconf/' + message.author.id + ".json", 'utf8'));
+		try {
+		    let aimessage = await message.reply(airesponsecache);
+		} catch (err) {
+			if (err.code == 50035) {
+				status("ai", "Failed to send a message in channel " + message.channel.id + " because the message it is replying to was deleted.");
+				message.channel.send("The AI tried to respond, but the message it was replying to was deleted. Please try again.");
+				return;
+			}
+			status("ai", "Failed to send a message in channel " + message.channel.id + ". This is likely because the bot does not have permission to send messages in this channel.");
+			return;
+		}
         await waitmessage.delete();
     }
 });

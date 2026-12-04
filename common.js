@@ -8,6 +8,10 @@ async function clearMemory(prompt, userid) {
     await fsp.rm("./memfiles/" + userid + ".json", { force: true });
     await fsp.writeFile("./memfiles/" + userid + ".json", "[{ \"role\": \"system\", \"content\": \"" + personas[prompt] + "\"}]");  
     status("filesystem", "Memory file written: " + styleText(["green"], "\"role\": \"system\", \"content\": \"" + personas[prompt] + "\"}]"));
+    try {await fsp.readFile("./userconf/" + userid + ".json")} catch (err) {
+        status("filesystem", "Userconf not found, creating userconf file for " + userid + ".");
+        await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"loadingmsgs\": true}");  
+    }
 }
 async function addMemory(message, role, userid) {
     status("filesystem", "Adding message to memory file for " + userid + ": " + message);
