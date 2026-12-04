@@ -10,7 +10,7 @@ async function clearMemory(prompt, userid) {
     status("filesystem", "Memory file written: " + styleText(["green"], "\"role\": \"system\", \"content\": \"" + personas[prompt] + "\"}]"));
     try {await fsp.readFile("./userconf/" + userid + ".json")} catch (err) {
         status("filesystem", "Userconf not found, creating userconf file for " + userid + ".");
-        await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"loadingmsgs\": true}");  
+        await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"waitmsgs\": true}");  
     }
 }
 async function addMemory(message, role, userid) {
@@ -64,5 +64,22 @@ async function callAPI(openai, openaifallback, userid, model, message) {
     status("ai", "Successful response: " + plaintextresponse);
     return plaintextresponse;
 }
+async function userConf(userid, option, value) {
+    let userconf;
+    try {userconf = await fsp.readFile("./userconf/" + userid + ".json")} catch (err) {
+        status("filesystem", "Userconf not found, creating userconf file for " + userid + ".");
+        await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"waitmsgs\": true}");  
+    }
+    try {
+        userconf = JSON.parse(userconf);
+    } catch (err) {
+        status("filesystem", "Userconf file for " + userid + " is corrupted. Recreating userconf file.");
+        await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"waitmsgs\": true}");  
+        userconf = JSON.parse(await fsp.readFile("./userconf/" + userid + ".json"));
+    }
+    userconf[option] = value;
+    await fsp.writeFile("./userconf/" + userid + ".json", JSON.stringify(userconf));
+    status("filesystem", "Wrote " + styleText(["green"], JSON.stringify(userconf)) + " to userconf file for " + userid + ".");
+}
 
-module.exports = { clearMemory, addMemory, status, callAPI };
+module.exports = { clearMemory, addMemory, status, callAPI, userConf };

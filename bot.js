@@ -87,17 +87,26 @@ client.on('messageCreate', async (message) => { // actual loop
     if(message.mentions.has(client.user.id)) {
         let waitmessage;
         let waitresponsecache = waitresponse();
-		if (userconf.loadingmsgs == false) {
+		let userconf;
+		try {userconf = await fsp.readFile("./userconf/" + message.author.id + ".json")} catch (err) {
+			status("filesystem", "Userconf not found, creating userconf file for " + message.author.id + ".");
+			await fsp.writeFile("./userconf/" + message.author.id + ".json", "{\"fastmodel\": false, \"waitmsgs\": true}");  
+		}
+		try {
+			userconf = JSON.parse(userconf);
+		} catch (err) {
+			status("filesystem", "Userconf file for " + message.author.id + " is corrupted. Recreating userconf file.");
+			await fsp.writeFile("./userconf/" + message.author.id + ".json", "{\"fastmodel\": false, \"waitmsgs\": true}");  
+			userconf = JSON.parse(await fsp.readFile("./userconf/" + message.author.id + ".json"));
+		}
+		if (userconf.waitmsgs == true) {
 			try {
 				waitmessage = await message.reply({content: "Response loading...\n-# " + waitresponsecache, allowedMentions: { repliedUser: false }});
 			} catch (err) {
 				return;
 			}
 		}
-        airesponsecache = await callAPI(openai, openaifallback, message.author.id, model, promptfilter(message.content, message.author));
-		let userconf;
-		userconf = JSON.parse(await fsp.readFile('./userconf/' + message.author.id + ".json", 'utf8'));
-		try {
+        airesponsecache = await callAPI(openai, openaifallback, message.author.id, model, promptfilter(message.content, message.author));		try {
 		    let aimessage = await message.reply(airesponsecache);
 		} catch (err) {
 			if (err.code == 50035) {
