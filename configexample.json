@@ -9,6 +9,6 @@ also delete the above messages
     "aitoken": "(your AI provider's token, if required. Set it to some bs if not required, bot won't start if it's empty)",
     "aitokenfallback": "(same thing for the fallback endpoint)",
     "model": "(your preferred AI model)",
-    "fastmodel": "(a faster model if the first fails or if the user selects it. Not implemented in this version)",
+    "fastmodel": "(a faster model if the first fails or if the user selects it.)",
     "loadingmsgs":  ["Write some funny loading messages here", "You can write as many as you like", "Seperate them with commas!"]
 }

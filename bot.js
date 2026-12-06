@@ -108,11 +108,19 @@ client.on('messageCreate', async (message) => { // actual loop
 				return;
 			}
 		}
-        airesponsecache = await callAPI(openai, openaifallback, message.author.id, model, promptfilter(message.content, message.author));		try {
+		let localmodel = model;
+		if (userconf.fastmodel == true) {
+			localmodel = fastmodel;
+		}
+		status("ai", "Using model " + model + " because userconf.fastmodel is set to " + userconf.fastmodel + ".");
+		let airesponsecache;
+        airesponsecache = await callAPI(openai, openaifallback, message.author.id, localmodel, promptfilter(message.content, message.author));
+		try {
 		    let aimessage = await message.reply(airesponsecache);
 		} catch (err) {
 			if (err.code == 50035) {
 				status("ai", "Failed to send a message in channel " + message.channel.id + " because the message it is replying to was deleted.");
+				message.channel.send(airesponsecache);
 				message.channel.send("The AI tried to respond, but the message it was replying to was deleted. Please try again.");
 				return;
 			}

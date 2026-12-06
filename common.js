@@ -36,6 +36,7 @@ async function callAPI(openai, openaifallback, userid, model, message) {
     status("filesystem", "Read " + styleText(["green"], JSON.stringify(messages)) + " from memory file.");
     messages.push({"role": "user", "content": message});
     status("ai", "Called AI: " + message);
+    let realmodel;
     try {
         airesponse = await openai.chat.completions.create({
             model: model,
