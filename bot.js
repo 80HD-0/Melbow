@@ -127,7 +127,9 @@ client.on('messageCreate', async (message) => { // actual loop
 			status("ai", "Failed to send a message in channel " + message.channel.id + ". This is likely because the bot does not have permission to send messages in this channel.");
 			return;
 		}
-        await waitmessage.delete();
+		try {
+        	await waitmessage.delete();
+		} catch (err) {}
     }
 });
 
