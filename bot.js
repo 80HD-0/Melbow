@@ -112,7 +112,7 @@ client.on('messageCreate', async (message) => { // actual loop
 		if (userconf.fastmodel == true) {
 			localmodel = fastmodel;
 		}
-		status("ai", "Using model " + model + " because userconf.fastmodel is set to " + userconf.fastmodel + ".");
+		status("ai", "Using model " + localmodel + " because userconf.fastmodel is set to " + userconf.fastmodel + ".");
 		let airesponsecache;
         airesponsecache = await callAPI(openai, openaifallback, message.author.id, localmodel, promptfilter(message.content, message.author));
 		try {
