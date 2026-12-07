@@ -5,7 +5,7 @@ also delete the above messages
     "clientId": "(your bot's userID)",
     "personas": {"Example1": "Insert your personalities and their names here.", "Example2": "You can have as many as you'd like, seperated by commas"},
     "endpoint": "(your endpoint, given by your ai proveder or your own server (YOU MUST INCLUDE THE /v1/ AT THE END)",
-    "endpointfallback": "(a second endpoint if the first fails)",
+    "endpointfallback": "(a second endpoint if the first fails, set to the same as the regular endpoint for 2 tries)",
     "aitoken": "(your AI provider's token, if required. Set it to some bs if not required, bot won't start if it's empty)",
     "aitokenfallback": "(same thing for the fallback endpoint)",
     "model": "(your preferred AI model)",

@@ -51,8 +51,16 @@ async function callAPI(openai, openaifallback, userid, model, message) {
                     messages: messages
                 });
             } catch (err) {
-                status("ai", "Fallback AI server failed to respond.");
-                return "The AI server did not respond in time.\nThis is likely because of a prompt or memory file that is too large, but could also be due to an AI server outage.\nUse /clearmemory and try again.\n\n\n" + err.code;
+                status("ai", "Fallback AI server failed to respond. Attempting fast model...");
+                try {
+                    airesponse = await openaifallback.chat.completions.create({
+                        model: fastmodel,
+                        messages: messages
+                    });
+                } catch (err) {
+                    status("ai", "Fast model failed to respond. No more fallbacks available.");
+                    return "The AI server did not respond in time.\nThis is likely because of a prompt or memory file that is too large, but could also be due to an AI server outage.\nUse /clearmemory and try again.\n\n\n" + err.message;
+                }
             }
         } else {
             status("ai", "AI server failed to respond. No fallback endpoint set.");
