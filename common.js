@@ -1,3 +1,4 @@
+const { error } = require("node:console");
 const { token, personas, endpoint, endpointfallback, aitoken, aitokenfallback, model, fastmodel } = require("./config.json");
 const fsp = require('node:fs/promises');
 const { styleText } = require('node:util');
@@ -24,7 +25,7 @@ function status(type, message) {
     console.log("[" + type.toUpperCase() + "] " + message);
 }
 
-async function callAPI(openai, openaifallback, userid, model, message) {
+async function callAPI(openai, openaifallback, userid, model, message, aicontroller) {
     let airesponse;
     let messages = [];
     try {
@@ -41,23 +42,41 @@ async function callAPI(openai, openaifallback, userid, model, message) {
         airesponse = await openai.chat.completions.create({
             model: model,
             messages: messages
-        });
+        }, 
+        { signal: aicontroller.signal }
+    );
     } catch(err) {
+        if (err.message == "Request was aborted.") {
+            status("ai", "AI call aborted by user.");
+            return "The AI call was aborted by the user.";
+        }
         if (endpointfallback != "") {
-            status("ai", "AI server failed to respond. Attempting to call fallback endpoint...");
+            status("ai", "AI server failed to respond. (" + err.message + ") Attempting to call fallback endpoint...");
             try {
                 airesponse = await openaifallback.chat.completions.create({
                     model: model,
                     messages: messages
-                });
-            } catch (err) {
-                status("ai", "Fallback AI server failed to respond. Attempting fast model...");
-                try {
-                    airesponse = await openaifallback.chat.completions.create({
-                        model: fastmodel,
+                }, 
+                { signal: aicontroller.signal }
+            );
+        } catch (err) {
+            if (err.message == "Request was aborted.") {
+                status("ai", "AI call aborted by user.");
+                return "The AI call was aborted by the user.";
+            }
+            status("ai", "Fallback AI server failed to respond. Attempting fast model...");
+            try {
+                airesponse = await openaifallback.chat.completions.create({
+                    model: fastmodel,
                         messages: messages
-                    });
+                    }, 
+                    { signal: aicontroller.signal }
+                );
                 } catch (err) {
+                    if (error.message == "Request was aborted.") {
+                        status("ai", "AI call aborted by user.");
+                        return "The AI call was aborted by the user.";
+                    }
                     status("ai", "Fast model failed to respond. No more fallbacks available.");
                     return "The AI server did not respond in time.\nThis is likely because of a prompt or memory file that is too large, but could also be due to an AI server outage.\nUse /clearmemory and try again.\n\n\n" + err.message;
                 }

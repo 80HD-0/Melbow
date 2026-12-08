@@ -114,7 +114,8 @@ client.on('messageCreate', async (message) => { // actual loop
 		}
 		status("ai", "Using model " + localmodel + " because userconf.fastmodel is set to " + userconf.fastmodel + ".");
 		let airesponsecache;
-        airesponsecache = await callAPI(openai, openaifallback, message.author.id, localmodel, promptfilter(message.content, message.author));
+		let aicontroller = new AbortController();
+        airesponsecache = await callAPI(openai, openaifallback, message.author.id, localmodel, promptfilter(message.content, message.author), aicontroller);
 		try {
 		    let aimessage = await message.reply(airesponsecache);
 		} catch (err) {
