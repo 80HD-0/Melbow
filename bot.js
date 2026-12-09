@@ -141,6 +141,12 @@ function promptfilter(prompt, user) {
     }
     finale = "User " + user.displayName + ": " + finale;
     finale = finale.replaceAll("<@" + clientId + ">", "(Mentioned you)");
+	finale = finale.replace(/<@(\d+)>/g, (match, id) => {
+		const member = client.users.cache.get(id);
+		if (member) {
+			return "[User " + member.displayName + "]";
+		} else {return "Unknown User";}
+	});
     return finale;
 }
 
