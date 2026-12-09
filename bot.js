@@ -1,6 +1,6 @@
 const { Client, Events, GatewayIntentBits, Collection, SlashCommandBuilder, REST } = require('discord.js');
 const { OpenAI } = require('openai');
-const { clearMemory, status, callAPI } = require('./common.js');
+const { clearMemory, status, callAPI, genUserConf } = require('./common.js');
 const fsp = require('node:fs/promises');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -92,13 +92,13 @@ client.on('messageCreate', async (message) => { // actual loop
 		let userconf;
 		try {userconf = await fsp.readFile("./userconf/" + message.author.id + ".json")} catch (err) {
 			status("filesystem", "Userconf not found, creating userconf file for " + message.author.id + ".");
-			await fsp.writeFile("./userconf/" + message.author.id + ".json", "{\"fastmodel\": false, \"waitmsgs\": true}");  
+			genUserConf(message.author.id);
 		}
 		try {
 			userconf = JSON.parse(userconf);
 		} catch (err) {
 			status("filesystem", "Userconf file for " + message.author.id + " is corrupted. Recreating userconf file.");
-			await fsp.writeFile("./userconf/" + message.author.id + ".json", "{\"fastmodel\": false, \"waitmsgs\": true}");  
+			genUserConf(message.author.id);
 			userconf = JSON.parse(await fsp.readFile("./userconf/" + message.author.id + ".json"));
 		}
 		if (userconf.waitmsgs == true) {

@@ -11,7 +11,7 @@ async function clearMemory(prompt, userid) {
     status("filesystem", "Memory file written: " + styleText(["green"], "\"role\": \"system\", \"content\": \"" + personas[prompt] + "\"}]"));
     try {await fsp.readFile("./userconf/" + userid + ".json")} catch (err) {
         status("filesystem", "Userconf not found, creating userconf file for " + userid + ".");
-        await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"waitmsgs\": true}");  
+        genUserConf(userid);
     }
 }
 async function addMemory(message, role, userid) {
@@ -27,12 +27,35 @@ function status(type, message) {
 
 async function callAPI(openai, openaifallback, userid, model, message, aicontroller) {
     let airesponse;
-    let messages = [];
+    let messages = []
+    let realuserid = userid;
+    let recipientuserconfraw
+    let userconf = JSON.parse(await fsp.readFile('./userconf/' + userid + ".json", 'utf8'));
+    if (userconf.joinedmem != "") {
+        try {
+            recipientuserconfraw = await fsp.readFile("./userconf/" + userconf.joinedmem + ".json");
+        } catch(err) {
+            status("ai", "User " + userid + " is trying to join " + userconf.joinedmem + "'s memory file, but that user does not exist.");
+            return "You are trying to join a user's memory file that does not exist. Please ask them to authorize you first using /authorize.";
+        };
+
+        let recipientuserconf = JSON.parse(recipientuserconfraw);
+
+        status("filesystem", "Read " + styleText(["green"], JSON.stringify(recipientuserconf)) + " from recipient's userconf file.");
+        status("ai", "Authorized users for " + userconf.joinedmem + ": " + recipientuserconf.authorizedusers);
+        if (recipientuserconf.authorizedusers.includes(userid) == false) {
+            status("ai", "User " + userid + " is trying to join " + userconf.joinedmem + "'s memory file, but they are not authorized to do so.");
+            return "You are not authorized to join this user's memory file. Please ask them to authorize you first using /authorize.";
+        }
+        realuserid = userconf.joinedmem;
+        status("ai", "User " + userid + " is joined to " + realuserid + "'s memory file. Using that instead.");
+    }
+    status("ai", "Calling AI with model " + model + " and message: " + message);
     try {
-        messages = JSON.parse(await fsp.readFile('./memfiles/' + userid + ".json", 'utf8'));
+        messages = JSON.parse(await fsp.readFile('./memfiles/' + realuserid + ".json", 'utf8'));
     } catch (err) {
-        await clearMemory("Lilly", userid);
-        messages = JSON.parse(await fsp.readFile('./memfiles/' + userid + ".json", 'utf8'));
+        await clearMemory("Lilly", realuserid);
+        messages = JSON.parse(await fsp.readFile('./memfiles/' + realuserid + ".json", 'utf8'));
     }
     status("filesystem", "Read " + styleText(["green"], JSON.stringify(messages)) + " from memory file.");
     messages.push({"role": "user", "content": message});
@@ -87,27 +110,36 @@ async function callAPI(openai, openaifallback, userid, model, message, aicontrol
     }
     let plaintextresponse = airesponse.choices[0].message.content;
     messages.push({"role": "assistant", "content": plaintextresponse});
-    await fsp.writeFile("./memfiles/" + userid + ".json", JSON.stringify(messages));
+    await fsp.writeFile("./memfiles/" + realuserid + ".json", JSON.stringify(messages));
     status("filesystem", "Wrote " + styleText(["green"], JSON.stringify(messages)) + " to memory file.");
     status("ai", "Successful response: " + plaintextresponse);
     return plaintextresponse;
 }
-async function userConf(userid, option, value) {
+async function genUserConf(userid) {
+    let userconf;
+    await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"waitmsgs\": true, \"authorizedusers\": \"\", \"joinedmem\": \"\"}"); 
+}
+
+async function userConf(userid, option, value, mode) {
     let userconf;
     try {userconf = await fsp.readFile("./userconf/" + userid + ".json")} catch (err) {
         status("filesystem", "Userconf not found, creating userconf file for " + userid + ".");
-        await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"waitmsgs\": true}");  
+        genUserConf(userid);
     }
     try {
         userconf = JSON.parse(userconf);
     } catch (err) {
         status("filesystem", "Userconf file for " + userid + " is corrupted. Recreating userconf file.");
-        await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"waitmsgs\": true}");  
+        genUserConf(userid);
         userconf = JSON.parse(await fsp.readFile("./userconf/" + userid + ".json"));
     }
-    userconf[option] = value;
+    if (mode == "set") {
+        userconf[option] = value;
+    } else if (mode == "join") {
+        userconf[option] = userconf[option] + value + ", ";
+    }
     await fsp.writeFile("./userconf/" + userid + ".json", JSON.stringify(userconf));
     status("filesystem", "Wrote " + styleText(["green"], JSON.stringify(userconf)) + " to userconf file for " + userid + ".");
 }
 
-module.exports = { clearMemory, addMemory, status, callAPI, userConf };
+module.exports = { clearMemory, addMemory, status, callAPI, userConf, genUserConf };
