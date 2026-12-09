@@ -1,6 +1,6 @@
 const { Client, Events, GatewayIntentBits, Collection, SlashCommandBuilder, REST } = require('discord.js');
 const { OpenAI } = require('openai');
-const { clearMemory, status, callAPI, genUserConf } = require('./common.js');
+const { clearMemory, status, callAPI, genUserConf, getController } = require('./common.js');
 const fsp = require('node:fs/promises');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -114,8 +114,7 @@ client.on('messageCreate', async (message) => { // actual loop
 		}
 		status("ai", "Using model " + localmodel + " because userconf.fastmodel is set to " + userconf.fastmodel + ".");
 		let airesponsecache;
-		let aicontroller = new AbortController();
-        airesponsecache = await callAPI(openai, openaifallback, message.author.id, localmodel, promptfilter(message.content, message.author), aicontroller);
+        airesponsecache = await callAPI(openai, openaifallback, message.author.id, localmodel, promptfilter(message.content, message.author), getController(message.author.id));
 		try {
 		    let aimessage = await message.reply(airesponsecache);
 		} catch (err) {

@@ -3,13 +3,31 @@ const { token, personas, endpoint, endpointfallback, aitoken, aitokenfallback, m
 const fsp = require('node:fs/promises');
 const { styleText } = require('node:util');
 const { OpenAI } = require('openai');
+let controllers = { "example": new AbortController };
+
+function getController(userid) {
+    if (controllers[userid] == null) {
+        controllers[userid] = new AbortController;
+    }
+    return controllers[userid];
+}
+
+function cancelRequest(userid) {
+    if (controllers[userid] != null) {
+        controllers[userid].abort();
+        controllers[userid] = new AbortController;
+        return("Request aborted successfully.");
+    } else {
+        return("No request to abort.");
+    }
+}
 
 async function clearMemory(prompt, userid) {
     status("filesystem", "Clearing memory file for " + userid + " and setting prompt to " + prompt + ".");
     await fsp.rm("./memfiles/" + userid + ".json", { force: true });
-    await fsp.writeFile("./memfiles/" + userid + ".json", "[{ \"role\": \"system\", \"content\": \"" + personas[prompt] + "\"}]");  
+    await fsp.writeFile("./memfiles/" + userid + ".json", "[{ \"role\": \"system\", \"content\": \"" + personas[prompt] + "\"}]");
     status("filesystem", "Memory file written: " + styleText(["green"], "\"role\": \"system\", \"content\": \"" + personas[prompt] + "\"}]"));
-    try {await fsp.readFile("./userconf/" + userid + ".json")} catch (err) {
+    try { await fsp.readFile("./userconf/" + userid + ".json") } catch (err) {
         status("filesystem", "Userconf not found, creating userconf file for " + userid + ".");
         genUserConf(userid);
     }
@@ -34,7 +52,7 @@ async function callAPI(openai, openaifallback, userid, model, message, aicontrol
     if (userconf.joinedmem != "") {
         try {
             recipientuserconfraw = await fsp.readFile("./userconf/" + userconf.joinedmem + ".json");
-        } catch(err) {
+        } catch (err) {
             status("ai", "User " + userid + " is trying to join " + userconf.joinedmem + "'s memory file, but that user does not exist.");
             return "You are trying to join a user's memory file that does not exist. Please ask them to authorize you first using /authorize.";
         };
@@ -58,17 +76,17 @@ async function callAPI(openai, openaifallback, userid, model, message, aicontrol
         messages = JSON.parse(await fsp.readFile('./memfiles/' + realuserid + ".json", 'utf8'));
     }
     status("filesystem", "Read " + styleText(["green"], JSON.stringify(messages)) + " from memory file.");
-    messages.push({"role": "user", "content": message});
+    messages.push({ "role": "user", "content": message });
     status("ai", "Called AI: " + message);
     let realmodel;
     try {
         airesponse = await openai.chat.completions.create({
             model: model,
             messages: messages
-        }, 
-        { signal: aicontroller.signal }
-    );
-    } catch(err) {
+        },
+            { signal: aicontroller.signal }
+        );
+    } catch (err) {
         if (err.message == "Request was aborted.") {
             status("ai", "AI call aborted by user.");
             return "The AI call was aborted by the user.";
@@ -79,22 +97,22 @@ async function callAPI(openai, openaifallback, userid, model, message, aicontrol
                 airesponse = await openaifallback.chat.completions.create({
                     model: model,
                     messages: messages
-                }, 
-                { signal: aicontroller.signal }
-            );
-        } catch (err) {
-            if (err.message == "Request was aborted.") {
-                status("ai", "AI call aborted by user.");
-                return "The AI call was aborted by the user.";
-            }
-            status("ai", "Fallback AI server failed to respond. Attempting fast model...");
-            try {
-                airesponse = await openaifallback.chat.completions.create({
-                    model: fastmodel,
-                        messages: messages
-                    }, 
+                },
                     { signal: aicontroller.signal }
                 );
+            } catch (err) {
+                if (err.message == "Request was aborted.") {
+                    status("ai", "AI call aborted by user.");
+                    return "The AI call was aborted by the user.";
+                }
+                status("ai", "Fallback AI server failed to respond. Attempting fast model...");
+                try {
+                    airesponse = await openaifallback.chat.completions.create({
+                        model: fastmodel,
+                        messages: messages
+                    },
+                        { signal: aicontroller.signal }
+                    );
                 } catch (err) {
                     if (error.message == "Request was aborted.") {
                         status("ai", "AI call aborted by user.");
@@ -109,7 +127,7 @@ async function callAPI(openai, openaifallback, userid, model, message, aicontrol
         }
     }
     let plaintextresponse = airesponse.choices[0].message.content;
-    messages.push({"role": "assistant", "content": plaintextresponse});
+    messages.push({ "role": "assistant", "content": plaintextresponse });
     await fsp.writeFile("./memfiles/" + realuserid + ".json", JSON.stringify(messages));
     status("filesystem", "Wrote " + styleText(["green"], JSON.stringify(messages)) + " to memory file.");
     status("ai", "Successful response: " + plaintextresponse);
@@ -117,12 +135,12 @@ async function callAPI(openai, openaifallback, userid, model, message, aicontrol
 }
 async function genUserConf(userid) {
     let userconf;
-    await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"waitmsgs\": true, \"authorizedusers\": \"\", \"joinedmem\": \"\"}"); 
+    await fsp.writeFile("./userconf/" + userid + ".json", "{\"fastmodel\": false, \"waitmsgs\": true, \"authorizedusers\": \"\", \"joinedmem\": \"\"}");
 }
 
 async function userConf(userid, option, value, mode) {
     let userconf;
-    try {userconf = await fsp.readFile("./userconf/" + userid + ".json")} catch (err) {
+    try { userconf = await fsp.readFile("./userconf/" + userid + ".json") } catch (err) {
         status("filesystem", "Userconf not found, creating userconf file for " + userid + ".");
         genUserConf(userid);
     }
@@ -142,4 +160,4 @@ async function userConf(userid, option, value, mode) {
     status("filesystem", "Wrote " + styleText(["green"], JSON.stringify(userconf)) + " to userconf file for " + userid + ".");
 }
 
-module.exports = { clearMemory, addMemory, status, callAPI, userConf, genUserConf };
+module.exports = { clearMemory, addMemory, status, callAPI, userConf, genUserConf, getController, cancelRequest };
