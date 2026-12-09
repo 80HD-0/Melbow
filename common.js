@@ -155,6 +155,8 @@ async function userConf(userid, option, value, mode) {
         userconf[option] = value;
     } else if (mode == "join") {
         userconf[option] = userconf[option] + value + ", ";
+    } else if (mode == "unjoin") {
+        userconf[option] = userconf[option].replaceAll(value + ", ", "");
     }
     await fsp.writeFile("./userconf/" + userid + ".json", JSON.stringify(userconf));
     status("filesystem", "Wrote " + styleText(["green"], JSON.stringify(userconf)) + " to userconf file for " + userid + ".");
