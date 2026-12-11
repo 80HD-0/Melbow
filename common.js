@@ -72,7 +72,7 @@ async function callAPI(openai, openaifallback, userid, model, message, aicontrol
     try {
         messages = JSON.parse(await fsp.readFile('./memfiles/' + realuserid + ".json", 'utf8'));
     } catch (err) {
-        await clearMemory("Lilly", realuserid);
+        await clearMemory(Object.keys(personas)[0], realuserid);
         messages = JSON.parse(await fsp.readFile('./memfiles/' + realuserid + ".json", 'utf8'));
     }
     status("filesystem", "Read " + styleText(["green"], JSON.stringify(messages)) + " from memory file.");
